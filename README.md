@@ -80,7 +80,7 @@ default starting point.
 | Admission arithmetic | `deterministicAdmission`, `admit` | ported, parity-tested | reproduced |
 | Certificate schema | `certified-native-substitution/v1` | ported | reproduced |
 | Bank removal from the slow context | `compactSession` + projection | `context` hook | adapter-equivalent |
-| Selector execution | same-model one-token logprobs | single-token shape check | **deviation** |
+| Selector execution | same-model one-token logprobs | decision-model probabilities, then single-token shape check | **deviation** |
 | v10 `chisel_plan` authoring | structured author stream | not yet parsed | **gap, planned** |
 | Cross-turn retention (v5) | `PersistentBank` | bank lasts the root call | **gap, planned** |
 | Successor tool scope | v8/v10 `terminal` only | `terminal` only (wider opt-in) | opt-in extension |
@@ -108,13 +108,12 @@ What is different right now:
 Implemented in this version:
 
 - A configurable **successor** tool scope (`HARNESSMM_TOOL_SCOPE`, default `reference`).
+- A probability-based selector through pi decision models, with a session-model fallback.
 
 Planned, **not yet implemented** (each is a separate phase; see the design doc):
 
 - Retain a bank across turns (upstream v5 persistence).
 - Parse v10 `chisel_plan` authoring and meter tokens from the message stream.
-- Add a probability-based selector through pi decision models, with a session-model
-  fallback.
 
 Until those land, the behavior is the same as the upstream port.
 
@@ -168,6 +167,12 @@ Policy versions and admission:
 The root call is always `terminal`: pi gives tool execution only to a tool, so the orchestrator
 must be the tool the model calls. `reference` is the default because `curated` has not been
 measured against the reference yet.
+
+The selector chooses the next action. When a pi decision model is available it uses that model's
+`choice` probabilities (committing only above a 0.5 confidence); otherwise it falls back to a
+single-token session-model check. The model is `HARNESSMM_SELECTOR_MODEL` (`provider/id`) or the
+first available decision model. pi's chat API does not expose same-model logprobs, so this is an
+approximation of the reference selector, recorded in the ledger.
 
 ## Usage
 

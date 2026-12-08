@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.0] - 2026-12-08
+
+- Probability-based selector: a pi decision model's `choice` probabilities choose the next bank action; a session-model single-token check is the fallback.
+- The selector path (classifier or token) is recorded in the ledger.
+
 ## [0.2.0] - 2026-12-08
 
 - Configurable successor tool scope: `HARNESSMM_TOOL_SCOPE` accepts `reference` (default), `curated`, and `any`.

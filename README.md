@@ -83,7 +83,7 @@ default starting point.
 | Selector execution | same-model one-token logprobs | single-token shape check | **deviation** |
 | v10 `chisel_plan` authoring | structured author stream | not yet parsed | **gap, planned** |
 | Cross-turn retention (v5) | `PersistentBank` | bank lasts the root call | **gap, planned** |
-| Tool scope | v8/v10 `terminal` only | `terminal` only | reproduced |
+| Successor tool scope | v8/v10 `terminal` only | `terminal` only (wider opt-in) | opt-in extension |
 
 The recorded deviations are the selector and, in the other direction, the two port gaps
 this fork plans to close. Where the reference cannot be reproduced on pi, the extension
@@ -105,9 +105,12 @@ What is different right now:
 - **A documented fidelity contract.** The table above states exactly what is reproduced
   and what is not.
 
+Implemented in this version:
+
+- A configurable **successor** tool scope (`HARNESSMM_TOOL_SCOPE`, default `reference`).
+
 Planned, **not yet implemented** (each is a separate phase; see the design doc):
 
-- Generalize reuse from the `terminal` tool to a configurable tool scope.
 - Retain a bank across turns (upstream v5 persistence).
 - Parse v10 `chisel_plan` authoring and meter tokens from the message stream.
 - Add a probability-based selector through pi decision models, with a session-model
@@ -154,8 +157,17 @@ Policy versions and admission:
 | 6 (default) | same, plus a single eligible candidate commits deterministically | no selector request |
 | 8, 10 | priors-based; a frozen TRAIN category median must exist | fails closed without `HARNESSMM_TRAIN_PRIORS` |
 
-`HARNESSMM_TOOL_SCOPE` is **not yet implemented**; in this version a bank may name only
-`terminal`.
+`HARNESSMM_TOOL_SCOPE` selects which tools a bank's **successors** may name:
+
+| Scope | Successors a bank may name |
+| --- | --- |
+| `reference` (default) | `terminal` only, exactly as the reference requires |
+| `curated` | `terminal`, `bash`, `read`, `grep`, `find`, `ls`, `edit`, `write` |
+| `any` | any active tool, including MCP and custom tools |
+
+The root call is always `terminal`: pi gives tool execution only to a tool, so the orchestrator
+must be the tool the model calls. `reference` is the default because `curated` has not been
+measured against the reference yet.
 
 ## Usage
 

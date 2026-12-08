@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-08
+
+- Configurable successor tool scope: `HARNESSMM_TOOL_SCOPE` accepts `reference` (default), `curated`, and `any`.
+- Receipt normalization maps any pi tool result to the canonical `{return_code, stdout, stderr}` receipt.
+- Bank successors may name the scoped tools; the root stays `terminal`.
+
 ## [0.1.0] - 2026-12-08
 
 Faithful, publishable port of the upstream `pi-harnessmm` extension.

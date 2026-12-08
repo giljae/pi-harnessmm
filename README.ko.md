@@ -82,7 +82,7 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
 | 셀렉터 실행 | 같은 모델 1-토큰 로그프롭 | 1-토큰 형태 검사 | **편차** |
 | v10 `chisel_plan` 저작 | 구조화 저작 스트림 | 아직 파싱 안 함 | **구멍, 계획됨** |
 | 턴 넘김 유지(v5) | `PersistentBank` | 뱅크는 루트 호출까지만 | **구멍, 계획됨** |
-| 도구 범위 | v8/v10 `terminal` 전용 | `terminal` 전용 | 재현 |
+| 후속 도구 범위 | v8/v10 `terminal` 전용 | `terminal` 전용(확장 opt-in) | opt-in 확장 |
 
 기록된 편차는 셀렉터와, 반대 방향으로 이 포크가 닫으려는 두 개의 포트 구멍입니다. pi에서
 원본을 재현할 수 없는 곳에서는, 동등하다고 주장하는 대신 그 근사를 인증서 원장에
@@ -101,9 +101,12 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
   때문에, 전체 upstream 체크아웃 없이도 검사가 돕니다.
 - **문서화된 충실도 계약.** 위 표가 무엇이 재현되고 무엇이 아닌지를 정확히 밝힙니다.
 
+이 버전에서 구현됨:
+
+- 설정 가능한 **후속(successor)** 도구 범위 (`HARNESSMM_TOOL_SCOPE`, 기본 `reference`).
+
 계획됨, **아직 구현되지 않음**(각각 별도 단계, 설계 문서 참고):
 
-- 재사용을 `terminal` 도구에서 설정 가능한 도구 범위로 일반화.
 - 턴을 넘겨 뱅크 유지(upstream v5 지속성).
 - v10 `chisel_plan` 저작 파싱 및 메시지 스트림에서 토큰 계량.
 - pi decision 모델을 통한 확률 기반 셀렉터, 세션 모델 폴백 포함.
@@ -148,8 +151,17 @@ export HARNESSMM_TRAIN_PRIORS=/path/to/priors.json
 | 6 (기본) | 위와 같고, 적격 후보가 하나면 결정적으로 커밋 | 셀렉터 요청 없음 |
 | 8, 10 | priors 기반, 고정된 TRAIN 카테고리 중앙값이 있어야 함 | `HARNESSMM_TRAIN_PRIORS` 없으면 닫힌 실패 |
 
-`HARNESSMM_TOOL_SCOPE`는 **아직 구현되지 않았습니다.** 이 버전에서 뱅크는 `terminal`만
-이름 붙일 수 있습니다.
+`HARNESSMM_TOOL_SCOPE`는 뱅크의 **후속(successor)** 동작이 이름 붙일 수 있는 도구를 고릅니다.
+
+| 범위 | 뱅크의 후속이 이름 붙일 수 있는 도구 |
+| --- | --- |
+| `reference` (기본) | `terminal`만, 원본 요구와 동일 |
+| `curated` | `terminal`, `bash`, `read`, `grep`, `find`, `ls`, `edit`, `write` |
+| `any` | 활성화된 모든 도구(MCP·커스텀 포함) |
+
+루트 호출은 항상 `terminal`입니다. pi는 도구 실행 권한을 도구에게만 주므로, 오케스트레이터가
+곧 모델이 호출하는 도구여야 합니다. `curated`가 아직 원본과 비교 측정되지 않아 기본값은
+`reference`입니다.
 
 ## 사용법
 

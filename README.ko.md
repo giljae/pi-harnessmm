@@ -28,7 +28,7 @@
 npm에 `@giljae/pi-harnessmm`로 배포됩니다:
 
 ```bash
-pi install @giljae/pi-harnessmm
+pi install npm:@giljae/pi-harnessmm
 ```
 
 설정에 추가하지 않고 체크아웃에서 바로 써보려면:

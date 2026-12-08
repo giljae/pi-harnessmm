@@ -29,7 +29,7 @@ brings its mechanism to pi, and keeps its contracts intact (see
 Published to npm as `@giljae/pi-harnessmm`:
 
 ```bash
-pi install @giljae/pi-harnessmm
+pi install npm:@giljae/pi-harnessmm
 ```
 
 Or try it from a checkout without adding it to your settings:

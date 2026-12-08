@@ -1,0 +1,8 @@
+[
+  {
+    "id": "inspect-chain",
+    "prompt": "Print the first line of package.json, then run the project's test script. Report both results.",
+    "workdir": ".",
+    "success": "npm test >/dev/null 2>&1"
+  }
+]

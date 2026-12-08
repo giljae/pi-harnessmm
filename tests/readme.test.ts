@@ -6,14 +6,17 @@ const ko = readFileSync(new URL("../README.ko.md", import.meta.url), "utf8");
 
 test("the English README is the default and documents every required section", () => {
   for (const heading of [
-    "## What it does",
-    "## How it differs from the HarnessMM reference",
-    "## How it differs from the existing pi port",
+    "## Purpose",
     "## Install",
-    "## Configuration",
     "## Usage",
     "## Examples",
+    "## What you get",
+    "## What to watch out for",
+    "## Configuration",
+    "## How it differs from the HarnessMM reference",
+    "## How it differs from the existing pi port",
     "## Safety",
+    "## Testing and results",
     "## License and attribution",
   ]) {
     assert.ok(en.includes(heading), `README.md is missing "${heading}"`);
@@ -23,14 +26,17 @@ test("the English README is the default and documents every required section", (
 
 test("the Korean README carries the same sections", () => {
   for (const heading of [
-    "## 무엇을 하는가",
-    "## HarnessMM 원본과의 차이",
-    "## 기존 pi 포트와의 차이",
+    "## 목적",
     "## 설치",
-    "## 설정",
     "## 사용법",
     "## 예시",
+    "## 장점",
+    "## 주의할 점",
+    "## 설정",
+    "## HarnessMM 원본과의 차이",
+    "## 기존 pi 포트와의 차이",
     "## 안전",
+    "## 테스트와 결과",
     "## 라이선스 및 귀속",
   ]) {
     assert.ok(ko.includes(heading), `README.ko.md is missing "${heading}"`);

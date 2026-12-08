@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.1] - 2026-12-08
+
+- Rewrote the README (English and Korean) for first-time readers: what it is, install, usage, examples, what you get, what to watch out for, configuration, differences from the reference and the existing port, safety, and test results.
+
 ## [0.5.0] - 2026-12-08
 
 - Opt-in measurement harness (`scripts/measure.mjs`) for complete-task tokens and success under the `reference` and `curated` scopes, with the default decision rule in `docs/MEASUREMENT.md`.

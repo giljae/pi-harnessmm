@@ -21,6 +21,8 @@ import { SubstitutionController, type ControllerEvent } from "../src/controller.
 import type { TrainPriors } from "../src/admission.ts";
 import { compactMessages, projectionBinding, slowTokensOf, toAuthoringMessage, userRequests, type PiMessage } from "../src/pi-messages.ts";
 import { modelReceiptText, receiptText, runTerminal, type TerminalReceipt } from "../src/terminal.ts";
+import { parseToolScope, allowedToolNames, type ToolScope } from "../src/scope.ts";
+import { normalizeReceipt } from "../src/receipt.ts";
 
 const LEDGER = "harnessmm-ledger";
 
@@ -58,7 +60,17 @@ export default function harnessmm(pi: ExtensionAPI) {
   const policy = loadPolicy();
   const priors = loadPriors();
   const ledger: ControllerEvent[] = [];
+  const scope: ToolScope = parseToolScope(process.env.HARNESSMM_TOOL_SCOPE);
   const tool: ToolContract = { name: "terminal", parameters: TERMINAL_PARAMETERS };
+
+  // Which tools a bank's successors may name. The root is always `terminal`: pi
+  // exposes `ctx.executeTool` only to a tool's execute(), so the orchestrator
+  // must be the tool the model calls.
+  const allowedTools = () => allowedToolNames(scope, pi.getActiveTools());
+  const scopeContracts = (): ToolContract[] => {
+    if (scope === "reference") return [tool];
+    return allowedTools().map(name => (name === "terminal" ? tool : { name, parameters: { type: "object" } }));
+  };
 
   const restore = (ctx: ExtensionContext) => {
     ledger.length = 0;
@@ -140,7 +152,7 @@ export default function harnessmm(pi: ExtensionAPI) {
     promptGuidelines: [
       "Use terminal for shell work; when several dependent commands are already fully determined, author the bank in <CHISEL_PLAN> before the root call so they run without another turn.",
       "Never place ${...}, {{...}} or $(...) placeholders in bank arguments: the bank is literal, so an unresolved argument must wait for a later turn.",
-      "A bank candidate may not repeat the root command, and every candidate's tool must be terminal.",
+      "A bank candidate may not repeat the root command, and its tool must be one of: " + allowedTools().join(", ") + ".",
     ],
     parameters: TERMINAL_PARAMETERS,
 
@@ -158,7 +170,7 @@ export default function harnessmm(pi: ExtensionAPI) {
       let bank: Bank | null = null;
       let bankError: string | null = null;
       try {
-        bank = parseBank(authoring, policy, [tool]);
+        bank = parseBank(authoring, policy, scopeContracts());
       } catch (error) {
         if (!(error instanceof BankContractError)) throw error;
         bankError = error.message;
@@ -221,9 +233,9 @@ export default function harnessmm(pi: ExtensionAPI) {
         };
         const decision = await controller.decide(bank, state);
         if (decision.kind === "slow") break;
-        const args = JSON.parse(decision.call.arguments) as { command: string; cwd?: string; timeout_sec?: number };
+        const args = JSON.parse(decision.call.arguments) as Record<string, unknown>;
         // Through pi's own tool interface, so every hook and permission check sees it.
-        const receipt = await dispatch.run(true, () => callNative(ctx, args, signal));
+        const receipt = await dispatch.run(true, () => dispatchReceipt(ctx, decision.call.name, args, signal));
         const text = receiptText(receipt);
         controller.observeTool({ call_id: decision.call.id, name: decision.call.name, arguments: args, result: { observation: text } });
         receipts.push({ id: decision.call.id, label: decision.candidate.label!, receipt });
@@ -265,20 +277,10 @@ export default function harnessmm(pi: ExtensionAPI) {
   });
 }
 
-/** Dispatch one admitted action through the registered `terminal` tool. */
-async function callNative(ctx: ExtensionToolContext, args: { command: string; cwd?: string; timeout_sec?: number }, signal?: AbortSignal): Promise<TerminalReceipt> {
-  const outcome = await ctx.executeTool("terminal", args, { signal });
-  const text = outcome.result.content
-    .filter((part): part is { type: "text"; text: string } => part.type === "text")
-    .map(part => part.text)
-    .join("\n");
-  try {
-    const parsed = JSON.parse(text) as TerminalReceipt;
-    if (typeof parsed.return_code === "number" && typeof parsed.stdout === "string") return parsed;
-  } catch {
-    /* fall through to an unreadable receipt */
-  }
-  return { return_code: outcome.isError ? 1 : 0, stdout: text, stderr: outcome.isError ? text : null };
+/** Dispatch one admitted action through pi's tool interface and normalize its receipt. */
+async function dispatchReceipt(ctx: ExtensionToolContext, name: string, args: unknown, signal?: AbortSignal): Promise<TerminalReceipt> {
+  const outcome = await ctx.executeTool(name, args, { signal });
+  return normalizeReceipt(name, { isError: outcome.isError, content: outcome.result.content });
 }
 
 /** The id of the tool call that preceded the authoring turn, if any. */

@@ -17,7 +17,12 @@ export interface FakePi {
   entries: Array<{ type: string; data: unknown }>;
 }
 
-export function createFakePi(): FakePi {
+export interface FakePiOptions {
+  /** Names the fake `getActiveTools()` reports. */
+  activeTools?: string[];
+}
+
+export function createFakePi(options: FakePiOptions = {}): FakePi {
   const handlers = new Map<string, Handler[]>();
   const tools = new Map<string, any>();
   const commands = new Map<string, any>();
@@ -37,6 +42,7 @@ export function createFakePi(): FakePi {
     appendEntry(type: string, data: unknown) {
       entries.push({ type, data });
     },
+    getActiveTools: () => options.activeTools ?? ["terminal", "read", "edit", "grep", "find", "ls", "write", "bash"],
   };
   return { api: api as unknown as ExtensionAPI, handlers, tools, commands, entries };
 }

@@ -16,3 +16,8 @@ test("the fake context records executed tools", async () => {
   await ctx.executeTool("terminal", { command: "echo hi" });
   assert.deepEqual(ctx.executed[0], { name: "terminal", args: { command: "echo hi" } });
 });
+
+test("the fake api reports the configured active tools", () => {
+  const { api } = createFakePi({ activeTools: ["terminal", "read"] });
+  assert.deepEqual((api as unknown as { getActiveTools(): string[] }).getActiveTools(), ["terminal", "read"]);
+});

@@ -13,7 +13,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ExtensionAPI, ExtensionContext, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import type { Context as ModelContext } from "@earendil-works/pi-ai";
+import type { ClassifierModel, Context as ModelContext } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { parseBank, type Bank, type BankState, type PublicResult, type ToolContract } from "../src/bank.ts";
 import { BankContractError, planInstruction, validateCotJev, type Policy } from "../src/policy.ts";
@@ -23,6 +23,7 @@ import { compactMessages, projectionBinding, slowTokensOf, toAuthoringMessage, u
 import { modelReceiptText, receiptText, runTerminal, type TerminalReceipt } from "../src/terminal.ts";
 import { parseToolScope, allowedToolNames, CURATED_TOOL_NAMES, type ToolScope } from "../src/scope.ts";
 import { normalizeReceipt } from "../src/receipt.ts";
+import { decideFromClassifier, SELECTOR_MIN_CONFIDENCE, type SelectorPath } from "../src/selector.ts";
 
 const LEDGER = "harnessmm-ledger";
 
@@ -204,7 +205,11 @@ export default function harnessmm(pi: ExtensionAPI) {
         policy,
         priors,
         record,
-        select: async input => selectLabel(ctx, input.system, input.state, input.labels),
+        select: async input => {
+          const chosen = await selectWithFallback(ctx, input.system, input.state, input.labels);
+          ledger.push({ kind: "jev/selector-path", path: chosen.path, label: chosen.label });
+          return { label: chosen.label, ...(chosen.usage ? { usage: chosen.usage } : {}) };
+        },
         episodeId: ctx.sessionManager.getSessionId?.() ?? "pi-session",
       });
       const authoringTokens = slowTokensOf(messages[authoringIndex]);
@@ -319,4 +324,53 @@ async function selectLabel(ctx: ExtensionToolContext, system: string, state: unk
     ? { inputTokens: answer.usage.input ?? 0, outputTokens: answer.usage.output ?? 0, totalTokens: answer.usage.totalTokens ?? 0 }
     : undefined;
   return labels.includes(reply) ? { label: reply, ...(usage ? { usage } : {}) } : { label: "?", ...(usage ? { usage } : {}) };
+}
+
+/** A decision model to classify with, when one is configured or available. */
+async function decisionModel(ctx: ExtensionToolContext): Promise<ClassifierModel<any> | null> {
+  const spec = process.env.HARNESSMM_SELECTOR_MODEL;
+  try {
+    if (spec) {
+      const [provider, id] = spec.split("/");
+      const found = (await ctx.modelRegistry.findOfType?.("classifier", provider, id)) as ClassifierModel<any> | undefined;
+      return found ?? null;
+    }
+    const available = (await ctx.modelRegistry.getAvailableOfType?.("classifier")) as readonly ClassifierModel<any>[] | undefined;
+    return available?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Selector: a decision model's probabilities first, the session model's one token
+ * second. The reference reads same-model logprobs; pi exposes probabilities only
+ * through decision models, so this is the closest available approximation and
+ * records which path ran.
+ */
+async function selectWithFallback(
+  ctx: ExtensionToolContext,
+  system: string,
+  state: unknown,
+  labels: string[],
+): Promise<{ label: string; path: SelectorPath; usage?: { inputTokens: number; outputTokens: number; totalTokens: number } }> {
+  const model = await decisionModel(ctx);
+  if (model && typeof ctx.modelRegistry.classify === "function") {
+    try {
+      const criteria = Object.fromEntries(labels.map(label => [label, `candidate ${label}`]));
+      const result = await ctx.modelRegistry.classify(model, {
+        state: state as never,
+        questions: { next: { type: "choice", instructions: system, criteria } },
+      });
+      const answer = result?.answers?.next;
+      if (result?.stopReason === "stop" && answer && answer.type === "choice") {
+        const decision = decideFromClassifier(answer, labels, SELECTOR_MIN_CONFIDENCE);
+        return { label: decision.label, path: "classifier" };
+      }
+    } catch {
+      /* fall back to the token path */
+    }
+  }
+  const token = await selectLabel(ctx, system, state, labels);
+  return { label: token.label, path: "token", ...(token.usage ? { usage: token.usage } : {}) };
 }

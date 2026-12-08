@@ -54,6 +54,10 @@ export interface FakeContextOptions {
   receipts?: Record<string, { return_code: number; stdout: string; stderr: string | null }>;
   /** Tool names whose execution fails with the given message. */
   errors?: Record<string, string>;
+  /** Classifier model the registry reports, or undefined for none. */
+  classifierModel?: unknown;
+  /** Canned classifier answer. */
+  classifier?: { choice: string; confidence: number; stopReason?: string };
 }
 
 export type FakeCtx = ExtensionContext & {
@@ -87,6 +91,16 @@ export function createFakeCtx(branch: unknown[], options: FakeContextOptions = {
         content: [{ type: "text", text: options.reply ?? "?" }],
         usage: { input: 1, output: 1, totalTokens: 2 },
       }),
+      findOfType: (type: string) => (type === "classifier" ? (options.classifierModel ?? null) : null),
+      getAvailableOfType: (type: string) => (type === "classifier" && options.classifierModel ? [options.classifierModel] : []),
+      classify: async () => {
+        const c = options.classifier;
+        if (!c || c.stopReason === "error") return { answers: {}, stopReason: c?.stopReason ?? "stop" };
+        return {
+          answers: { next: { type: "choice", choice: c.choice, probabilities: { [c.choice]: c.confidence }, confidence: c.confidence } },
+          stopReason: "stop",
+        };
+      },
     },
     ui: { notify: () => {} },
     executed,

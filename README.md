@@ -242,6 +242,8 @@ model turn at all. Different axes, so they compose.
 | --- | --- | --- | --- |
 | Terse output style | `pi-caveman` | output tokens (its npm description says about three quarters of them) | instructs the model to write in compressed "caveman" phrasing |
 | Prose / context compression | `caveman-shrink`, the Caveman CLI | input tokens | rewrites tool descriptions and prose fields smaller before they are sent |
+| Tool-output compaction / command rewrite | `pi-rtk-optimizer` (rtk) | input/context tokens | rewrites commands and compacts noisy tool output before the model sees it |
+| Minimal-solution ruleset | `pi-ponytail` | tokens spent on unnecessary work | a "lazy senior dev" mode that steers the agent to the smallest thing that works |
 | Compaction / summarization | built into many agents | input tokens in long sessions | replaces old history with a summary |
 | Display compaction | `pi-compact-steps`, `pi-compact-tools` | nothing — the screen only | draws tool rows smaller in the terminal |
 | **Decision reuse (this extension)** | **pi-harnessmm** | **whole model round trips** | runs already-determined follow-ups with no model call, and certifies each one |

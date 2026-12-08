@@ -29,7 +29,8 @@ and adds the layers the port deliberately omitted.
 - Preserve the upstream mechanism exactly where the contract demands it: authoring
   instruction text, selector prompts, bank contract, guard semantics, admission arithmetic,
   certificate schema. The upstream parity tests stay green and remain the definition of
-  "same quality".
+  "same quality". See [Fidelity to the original](#fidelity-to-the-original) for what is
+  identical, what is an adapter equivalent, and what is a recorded deviation.
 - Add the omitted layers:
   1. Generalize decision reuse from the single `terminal` tool to any active pi tool.
   2. Retain a bank across turns (upstream v5 persistence).
@@ -77,6 +78,35 @@ and adds the layers the port deliberately omitted.
 No approach that breaks the upstream contracts was kept: the parity suite is the reason the
 port is trustworthy, and a rewrite would forfeit that.
 
+## Fidelity to the original
+
+"Original" here means the HarnessMM reference implementation in
+`integrations/deepseek_harness/*.mjs`, not the pi port, which is itself a partial port. The
+fork is fidelity-first: it reproduces the reference wherever pi allows, records an
+approximation wherever pi cannot, and makes every extension opt-in.
+
+| Mechanism | Reference | Existing pi port | This fork (default) | Verdict |
+| --- | --- | --- | --- | --- |
+| Authoring instruction text | per-version text | byte-identical | byte-identical | identical |
+| Selector prompt text | `CHOICE_SYSTEM` / `SELECTOR_SYSTEM` | byte-identical | byte-identical | identical |
+| Bank contract (`<CHISEL_PLAN>`, node shape) | `parseBank` | ported, parity-tested | same | identical |
+| Guard semantics | `localGuard`, `receiptGuard` | ported, 115 parity | same | identical |
+| Admission arithmetic | `deterministicAdmission`, `admit` | ported, parity | same | identical |
+| Certificate schema | `certified-native-substitution/v1` | ported | same | identical |
+| Bank removal from slow context | `compactSession` + projection | `context` hook | same | identical |
+| **Selector execution** | same-model 1-token logprobs | single-token shape check | fidelity-ordered | **deviation** |
+| **Authoring form v10** | `chisel_plan` in tool args | not parsed (port gap) | parsed | port gap restored |
+| **Cross-turn retention (v5)** | `PersistentBank` | bank lasts the root call | added, opt-in | port gap restored |
+| Streaming / metering | wraps the model stream | reads the final message | `message_end` usage | adapter-equivalent |
+| **Tool scope** | v8/10 terminal-only | terminal-only | terminal by default, wider opt-in | opt-in extension |
+| Trigger point | model stream boundary | inside the `terminal` tool | same as port by default | adapter-equivalent |
+
+The quality definition — instruction text, bank contract, guards, admission, certificates — is
+identical. The execution adapters are pi equivalents. The two real deviations are the selector
+and the tool scope; two port gaps (v10 authoring, cross-turn retention) are restored. Where the
+reference cannot be reproduced on pi, the fork records the approximation in the certificate
+ledger instead of claiming equality.
+
 ## Architecture
 
 The controller stays host-neutral: it decides, the host executes, and it records. Only the
@@ -92,8 +122,9 @@ New / refactored host-adapter layer:
    The `terminal` tool keeps its exact shape. Structured tool results are serialized to JSON
    into `stdout` so `json_equals` still applies.
 
-2. **Trigger point for any tool.** Move orchestration out of the `terminal` tool body into
-   host hooks:
+2. **Trigger point.** For the default `terminal` scope the trigger is unchanged: orchestration
+   stays inside the `terminal` tool, exactly as the port has it. Scopes beyond `terminal` move
+   it into host hooks:
    - `tool_call` (pre-execution): capture the bank for the turn; for v10, extract
      `chisel_plan` from the tool arguments and strip it before the tool runs.
    - `tool_result` (post-execution): if the completed call is a bank root, run the successor
@@ -110,11 +141,16 @@ New / refactored host-adapter layer:
    so an authored bank survives compaction and can be reused on a later turn until a slow
    call consumes it.
 
-4. **Selector.** Primary path: `ctx.modelRegistry.classify()` with a decision model, using a
-   `choice` question over the eligible labels and the returned probabilities / confidence for
-   admit-or-abstain. Falls back to the current single-token session-model completion. When the
-   session model is served by a llama.cpp router, the classifier path yields same-model
-   next-token probabilities.
+4. **Selector, fidelity-ordered.** Choose the closest available path to the reference's
+   same-model one-token logprobs, and record which was used:
+   1. **Same-model next-token probabilities.** When the session model is served by a llama.cpp
+      router, `classify()` reads them directly; a same-model custom-provider classifier does
+      the same for providers that expose `logprobs`. This is the reference behavior.
+   2. **Decision-model probabilities** through `ctx.modelRegistry.classify()` over the eligible
+      labels, using the returned confidence for admit-or-abstain. An approximation: the
+      selector model may differ from the session model.
+   3. **Single-token session-model completion** with a shape check (the port's current
+      behavior).
 
 5. **Stream / metering.** Use `message_end` / `turn_end` usage for token accounting instead of
    re-deriving it from the authoring message.
@@ -148,19 +184,21 @@ Each phase ends green: upstream parity tests plus new tests for that phase.
 
 ## Decisions
 
-1. **Tool scope is a policy knob, not an architectural fork.** The mechanism is the same for
-   both options; the choice is only an allow-list plus a receipt-normalizer. The extension
-   implements the generic path and ships with a default scope:
-   - **Default `curated`.** Inspect and read tools plus the build and mutate tools the upstream
-     `actionType` allow-list already recognises; high-risk commands are refused. MCP and
-     arbitrary custom tools stay out. Mirrors upstream's safety posture.
-   - **Opt-in `any`.** `HARNESSMM_TOOL_SCOPE=any` lets a bank name any active tool, including
-     MCP and custom tools, through a generic receipt normalizer.
+1. **Tool scope is a policy knob, default `terminal`.** The mechanism is the same across
+   scopes; only the allow-list and the receipt normalizer change. `HARNESSMM_TOOL_SCOPE`
+   selects:
+   - **Default `terminal` (reference-faithful).** A bank may name only `terminal`, exactly as
+     the reference's v8/v10 `actionType` and the port require. This is the behavior-preserving
+     default.
+   - **Opt-in `curated`.** Adds the inspect and read tools and the build and mutate tools the
+     upstream `actionType` allow-list already recognises; high-risk commands are refused.
+   - **Opt-in `any`.** Any active tool, including MCP and custom tools, through a generic
+     receipt normalizer.
 
-   Why default to `curated`: a bank grants no new capability (the model could already call the
-   tool), but an admitted successor runs *without* a fresh reasoning step, so a guard that holds
-   on a stale receipt can auto-execute an irreversible action. `curated` bounds that risk to
-   file and shell semantics; `any` widens it and needs per-tool risk classification.
+   Wider scopes are extensions, not fidelity: a bank grants no new capability (the model could
+   already call the tool), but an admitted successor runs *without* a fresh reasoning step, so
+   a guard that holds on a stale receipt can auto-execute an irreversible action. `terminal`
+   and `curated` bound that risk; `any` needs per-tool risk classification.
 2. **npm name: `@giljae/pi-harnessmm`.** The bare `pi-harnessmm` name stays available for
    upstream. The repo and extension name stay `pi-harnessmm`.
 3. **Selector default** (delegated, recorded). Decision-model classifier with a session-model

@@ -73,3 +73,18 @@ test("a projected turn still parses to no bank, so nothing re-executes", () => {
   const { messages } = compactMessages([authoring]);
   assert.equal(parseBank(toAuthoringMessage(messages[0] as never), policy, [tool]), null);
 });
+
+test("a v10 tool-call bank is removed from the arguments, reasoning and action survive", () => {
+  const v10 = {
+    role: "assistant",
+    content: [
+      { type: "thinking", thinking: "reasoning" },
+      { type: "toolCall", id: "call-2", name: "terminal", arguments: { command: "make", chisel_plan: [{ candidate_id: "A" }] } },
+    ],
+  };
+  const { messages, replacements, originals } = compactMessages([v10]);
+  assert.equal(replacements, 1);
+  assert.deepEqual((messages[0].content as any[]).find(part => part.type === "toolCall").arguments, { command: "make" });
+  assert.deepEqual((messages[0].content as any[]).find(part => part.type === "thinking"), v10.content[0]);
+  assert.deepEqual(originals.get("call-2"), v10);
+});

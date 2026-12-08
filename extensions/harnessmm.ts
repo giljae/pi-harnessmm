@@ -24,6 +24,7 @@ import { modelReceiptText, receiptText, runTerminal, type TerminalReceipt } from
 import { parseToolScope, allowedToolNames, CURATED_TOOL_NAMES, type ToolScope } from "../src/scope.ts";
 import { normalizeReceipt } from "../src/receipt.ts";
 import { decideFromClassifier, SELECTOR_MIN_CONFIDENCE, type SelectorPath } from "../src/selector.ts";
+import { withChiselPlan } from "../src/authoring.ts";
 
 const LEDGER = "harnessmm-ledger";
 
@@ -62,7 +63,17 @@ export default function harnessmm(pi: ExtensionAPI) {
   const priors = loadPriors();
   const ledger: ControllerEvent[] = [];
   const scope: ToolScope = parseToolScope(process.env.HARNESSMM_TOOL_SCOPE);
-  const tool: ToolContract = { name: "terminal", parameters: TERMINAL_PARAMETERS };
+  // Under v10 the model puts the bank in the tool arguments as `chisel_plan`, so the
+  // registered schema must allow it; the adapter strips it before the command runs.
+  const terminalParameters = policy.version >= 10
+    ? Type.Object({
+        command: Type.String({ description: "Shell command to run" }),
+        cwd: Type.Optional(Type.String({ description: "Working directory; defaults to the session cwd" })),
+        timeout_sec: Type.Optional(Type.Integer({ description: "Kill the command after this many seconds" })),
+        chisel_plan: Type.Optional(Type.Array(Type.Unknown(), { description: "v10 continuation bank; removed before the command runs" })),
+      })
+    : TERMINAL_PARAMETERS;
+  const tool: ToolContract = { name: "terminal", parameters: terminalParameters };
 
   // Which tools a bank's successors may name. The root is always `terminal`: pi
   // exposes `ctx.executeTool` only to a tool's execute(), so the orchestrator
@@ -158,7 +169,7 @@ export default function harnessmm(pi: ExtensionAPI) {
       "Never place ${...}, {{...}} or $(...) placeholders in bank arguments: the bank is literal, so an unresolved argument must wait for a later turn.",
       "A bank candidate may not repeat the root command, and its tool must be one of: " + promptToolNames + ".",
     ],
-    parameters: TERMINAL_PARAMETERS,
+    parameters: terminalParameters,
 
     async execute(toolCallId, params, signal, _onUpdate, ctx) {
       if (dispatch.getStore() === true) {
@@ -168,7 +179,7 @@ export default function harnessmm(pi: ExtensionAPI) {
       }
       const branch = ctx.sessionManager.getBranch();
       const messages = branch.filter(entry => entry.type === "message").map(entry => (entry as { message: PiMessage }).message);
-      const authoring = toAuthoringMessage(messages.at(-1));
+      const authoring = withChiselPlan(toAuthoringMessage(messages.at(-1)), policy.version);
       const authoringIndex = messages.length - 1;
 
       let bank: Bank | null = null;

@@ -60,14 +60,21 @@ export function compactMessages(messages: PiMessage[]): { messages: PiMessage[];
   const next = messages.map(message => {
     if (message.role !== "assistant" || !Array.isArray(message.content)) return message;
     const content = message.content as any[];
-    const hasBank = content.some(part => part?.type === "text" && typeof part.text === "string" && part.text.includes("<CHISEL_PLAN>"));
-    if (!hasBank) return message;
+    const hasTextBank = content.some(part => part?.type === "text" && typeof part.text === "string" && part.text.includes("<CHISEL_PLAN>"));
+    const hasPlanArgument = content.some(part => part?.type === "toolCall" && part.arguments && typeof part.arguments === "object" && part.arguments.chisel_plan !== undefined);
+    if (!hasTextBank && !hasPlanArgument) return message;
     const calls = content.filter(part => part?.type === "toolCall");
     if (calls[0]) originals.set(String(calls[0].id), structuredClone(message));
     const stripped = content.flatMap(part => {
-      if (part?.type !== "text" || typeof part.text !== "string") return [part];
-      const text = part.text.replace(/<CHISEL_PLAN>[\s\S]*?<\/CHISEL_PLAN>/g, "").trim();
-      return text ? [{ ...part, text }] : [];
+      if (part?.type === "text" && typeof part.text === "string") {
+        const text = part.text.replace(/<CHISEL_PLAN>[\s\S]*?<\/CHISEL_PLAN>/g, "").trim();
+        return text ? [{ ...part, text }] : [];
+      }
+      if (part?.type === "toolCall" && part.arguments && typeof part.arguments === "object" && part.arguments.chisel_plan !== undefined) {
+        const { chisel_plan, ...args } = part.arguments as Record<string, unknown>;
+        return [{ ...part, arguments: args }];
+      }
+      return [part];
     });
     if (JSON.stringify(stripped) === JSON.stringify(content)) return message;
     replacements += 1;

@@ -55,3 +55,11 @@ test("under the curated scope a read successor is dispatched and certified", asy
   assert.deepEqual(ctx.executed[0], { name: "read", args: { path: "x" } });
   assert.equal(result.details.substituted, 1);
 });
+
+test("the prompt guidelines name the allowed tools even before terminal is active", () => {
+  process.env.HARNESSMM_TOOL_SCOPE = "reference";
+  const { api, tools } = createFakePi({ activeTools: ["read", "edit"] });
+  harnessmm(api);
+  const guidelines = (tools.get("terminal").promptGuidelines as string[]).join(" ");
+  assert.match(guidelines, /one of: terminal\./);
+});

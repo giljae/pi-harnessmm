@@ -21,7 +21,7 @@ import { SubstitutionController, type ControllerEvent } from "../src/controller.
 import type { TrainPriors } from "../src/admission.ts";
 import { compactMessages, projectionBinding, slowTokensOf, toAuthoringMessage, userRequests, type PiMessage } from "../src/pi-messages.ts";
 import { modelReceiptText, receiptText, runTerminal, type TerminalReceipt } from "../src/terminal.ts";
-import { parseToolScope, allowedToolNames, type ToolScope } from "../src/scope.ts";
+import { parseToolScope, allowedToolNames, CURATED_TOOL_NAMES, type ToolScope } from "../src/scope.ts";
 import { normalizeReceipt } from "../src/receipt.ts";
 
 const LEDGER = "harnessmm-ledger";
@@ -67,6 +67,9 @@ export default function harnessmm(pi: ExtensionAPI) {
   // exposes `ctx.executeTool` only to a tool's execute(), so the orchestrator
   // must be the tool the model calls.
   const allowedTools = () => allowedToolNames(scope, pi.getActiveTools());
+  // The prompt text names the tools statically: at registration time our
+  // `terminal` tool is not active yet, so `pi.getActiveTools()` would omit it.
+  const promptToolNames = scope === "reference" ? "terminal" : scope === "curated" ? CURATED_TOOL_NAMES.join(", ") : "any active tool";
   const scopeContracts = (): ToolContract[] => {
     if (scope === "reference") return [tool];
     return allowedTools().map(name => (name === "terminal" ? tool : { name, parameters: { type: "object" } }));
@@ -152,7 +155,7 @@ export default function harnessmm(pi: ExtensionAPI) {
     promptGuidelines: [
       "Use terminal for shell work; when several dependent commands are already fully determined, author the bank in <CHISEL_PLAN> before the root call so they run without another turn.",
       "Never place ${...}, {{...}} or $(...) placeholders in bank arguments: the bank is literal, so an unresolved argument must wait for a later turn.",
-      "A bank candidate may not repeat the root command, and its tool must be one of: " + allowedTools().join(", ") + ".",
+      "A bank candidate may not repeat the root command, and its tool must be one of: " + promptToolNames + ".",
     ],
     parameters: TERMINAL_PARAMETERS,
 

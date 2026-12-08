@@ -215,6 +215,30 @@ Each phase ends green: upstream parity tests plus new tests for that phase.
 3. **Selector default** (delegated, recorded). Decision-model classifier with a session-model
    fallback. This means the selector model may differ from the session model.
 
+## README requirements
+
+The package README is a first-class deliverable, not an afterthought. It must be detailed,
+fact-based, and easy to understand, and it must cover:
+
+1. **What this extension does and why.** The HarnessMM mechanism — guarded decision reuse and
+   certified callback substitution — in plain language, with the compile-then-test example, and
+   what a user gets: fewer model round trips at no loss of task success.
+2. **How it differs from the HarnessMM reference implementation.** The fidelity matrix in user
+   terms: what is reproduced, what is a pi adapter equivalent, what is a recorded deviation, and
+   the `reference` mode.
+3. **How it differs from the existing pi port (`pi-harnessmm` by jlon).** What this fork adds:
+   cross-turn bank retention, v10 `chisel_plan` authoring, the decision-model selector, and the
+   configurable tool scope — plus packaging, CI, and ongoing maintenance.
+4. **Install, usage, configuration, safety, and attribution.** `pi install`, the authoring
+   contract example, environment variables (`HARNESSMM_POLICY`, `HARNESSMM_TRAIN_PRIORS`,
+   `HARNESSMM_TOOL_SCOPE`), the certificate ledger, the safety rules, and Apache-2.0 + NOTICE.
+
+Fact-based rule: every number, claim, or comparison must be traceable to the test suite or the
+token-accounting harness. No unmeasured token-savings figures.
+
+The README is written in Phase 0 to describe what actually ships there, and updated in each later
+phase that changes a claim in it.
+
 ## What is left to the builder
 
 - The canonical receipt shape for each built-in tool in the chosen scope, and a per-tool risk

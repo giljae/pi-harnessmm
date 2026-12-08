@@ -207,7 +207,7 @@ export default function harnessmm(pi: ExtensionAPI) {
         record,
         select: async input => {
           const chosen = await selectWithFallback(ctx, input.system, input.state, input.labels);
-          ledger.push({ kind: "jev/selector-path", path: chosen.path, label: chosen.label });
+          record({ kind: "jev/selector-path", path: chosen.path, label: chosen.label });
           return { label: chosen.label, ...(chosen.usage ? { usage: chosen.usage } : {}) };
         },
         episodeId: ctx.sessionManager.getSessionId?.() ?? "pi-session",

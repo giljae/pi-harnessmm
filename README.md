@@ -232,6 +232,29 @@ What is different:
 - **More of the reference implemented:** successor tool scope, a decision-model selector, and
   v10 `chisel_plan` authoring.
 
+## How it differs from other token savers
+
+There are several ways to cut an agent's tokens, and most of them shrink *what is sent* or
+*what is written*. This extension removes *round trips*: it runs a follow-up tool call with no
+model turn at all. Different axes, so they compose.
+
+| Approach | Example | What it cuts | How |
+| --- | --- | --- | --- |
+| Terse output style | `pi-caveman` | output tokens (its npm description says about three quarters of them) | instructs the model to write in compressed "caveman" phrasing |
+| Prose / context compression | `caveman-shrink`, the Caveman CLI | input tokens | rewrites tool descriptions and prose fields smaller before they are sent |
+| Compaction / summarization | built into many agents | input tokens in long sessions | replaces old history with a summary |
+| Display compaction | `pi-compact-steps`, `pi-compact-tools` | nothing — the screen only | draws tool rows smaller in the terminal |
+| **Decision reuse (this extension)** | **pi-harnessmm** | **whole model round trips** | runs already-determined follow-ups with no model call, and certifies each one |
+
+- A style tool changes *how the model writes*; this extension does not touch the model's
+  writing — it removes turns.
+- A compression tool changes *what is sent*; this extension leaves the transcript as it is and
+  simply does not need the next turn.
+- They stack. Terser output, a smaller context, and fewer turns are independent savings; if you
+  already use a caveman-style extension, pi-harnessmm reduces turns on top of it.
+
+The descriptions above are those packages' own claims, not measured here.
+
 ## Safety
 
 The `terminal` tool runs shell commands with the permissions of the pi process and captures

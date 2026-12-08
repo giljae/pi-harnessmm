@@ -2,7 +2,7 @@
 
 ## [0.5.1] - 2026-12-08
 
-- Rewrote the README (English and Korean) for first-time readers: what it is, install, usage, examples, what you get, what to watch out for, configuration, differences from the reference and the existing port, safety, and test results.
+- Rewrote the README (English and Korean) for first-time readers: purpose, install, usage, examples, what you get, what to watch out for, configuration, differences from the reference and the existing port, a comparison with other token-saving tools, safety, and test results.
 
 ## [0.5.0] - 2026-12-08
 

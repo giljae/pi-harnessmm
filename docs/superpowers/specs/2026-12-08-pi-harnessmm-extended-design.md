@@ -26,11 +26,11 @@ and adds the layers the port deliberately omitted.
 
 ## Goals
 
-- Preserve the upstream mechanism exactly where the contract demands it: authoring
-  instruction text, selector prompts, bank contract, guard semantics, admission arithmetic,
-  certificate schema. The upstream parity tests stay green and remain the definition of
-  "same quality". See [Fidelity to the original](#fidelity-to-the-original) for what is
-  identical, what is an adapter equivalent, and what is a recorded deviation.
+- Start from the upstream mechanism and keep it sound: authoring instruction text, selector
+  prompts, bank contract, guard semantics, admission arithmetic, certificate schema. The
+  upstream parity suite stays green as the regression baseline. See
+  [Fidelity to the original](#fidelity-to-the-original) for what is identical, what is an
+  adapter equivalent, and what is a recorded deviation.
 - Add the omitted layers:
   1. Generalize decision reuse from the single `terminal` tool to any active pi tool.
   2. Retain a bank across turns (upstream v5 persistence).
@@ -81,9 +81,18 @@ port is trustworthy, and a rewrite would forfeit that.
 ## Fidelity to the original
 
 "Original" here means the HarnessMM reference implementation in
-`integrations/deepseek_harness/*.mjs`, not the pi port, which is itself a partial port. The
-fork is fidelity-first: it reproduces the reference wherever pi allows, records an
-approximation wherever pi cannot, and makes every extension opt-in.
+`integrations/deepseek_harness/*.mjs`, not the pi port, which is itself a partial port.
+Fidelity is the fork's proof-point, not a straitjacket. Two things are fixed and one is not:
+
+- **Fixed — soundness.** No certificate without a real native receipt; no guard reads an
+  absent field; no permission widening; no savings claim the ledger cannot substantiate.
+- **Fixed — the bar.** On the benchmark harness, complete-task tokens must be no higher and
+  task success no lower than the reference on the same tasks. Beating it is the goal, not a
+  risk.
+- **Not fixed — fidelity.** Reference behavior is the default starting point and the parity
+  suite is a regression baseline, but where a pi-native change measures better against the
+  bar, the fork adopts it and records the deviation. A `reference` mode reproduces the
+  reference exactly, for reproducing the paper's numbers.
 
 | Mechanism | Reference | Existing pi port | This fork (default) | Verdict |
 | --- | --- | --- | --- | --- |
@@ -101,11 +110,9 @@ approximation wherever pi cannot, and makes every extension opt-in.
 | **Tool scope** | v8/10 terminal-only | terminal-only | terminal by default, wider opt-in | opt-in extension |
 | Trigger point | model stream boundary | inside the `terminal` tool | same as port by default | adapter-equivalent |
 
-The quality definition — instruction text, bank contract, guards, admission, certificates — is
-identical. The execution adapters are pi equivalents. The two real deviations are the selector
-and the tool scope; two port gaps (v10 authoring, cross-turn retention) are restored. Where the
-reference cannot be reproduced on pi, the fork records the approximation in the certificate
-ledger instead of claiming equality.
+The table marks what starts identical, what is an adapter equivalent, and what differs from
+the start. None of the differences has to be eliminated; each is judged by the bar above, and
+the certificate ledger records which path ran.
 
 ## Architecture
 
@@ -175,30 +182,34 @@ Each phase ends green: upstream parity tests plus new tests for that phase.
 
 ## How "same quality and performance" is verified
 
-- The upstream parity suite stays green (byte-identical policy text; differential
-  guard/admission comparisons).
+- The bar is **at least** the reference, not equal to it: on a fixed task set, complete-task
+  tokens must be no higher and task success no lower than the reference on the same tasks.
+- The upstream parity suite stays green. It is the regression baseline and the source of the
+  `reference` mode, not a constraint on improvements.
 - New unit and integration tests per feature.
-- An end-to-end token-accounting harness: a fixed task set run with the bank on and off,
-  reporting complete-task tokens and success through the certificate ledger, so token claims
-  are evidence rather than assertion.
+- An end-to-end token-accounting harness reporting complete-task tokens and success through
+  the certificate ledger, so every claim is evidence rather than assertion. Any adopted
+  deviation is measured here before it becomes a default.
 
 ## Decisions
 
-1. **Tool scope is a policy knob, default `terminal`.** The mechanism is the same across
+1. **Tool scope is a policy knob, default `curated`.** The mechanism is the same across
    scopes; only the allow-list and the receipt normalizer change. `HARNESSMM_TOOL_SCOPE`
    selects:
-   - **Default `terminal` (reference-faithful).** A bank may name only `terminal`, exactly as
-     the reference's v8/v10 `actionType` and the port require. This is the behavior-preserving
-     default.
-   - **Opt-in `curated`.** Adds the inspect and read tools and the build and mutate tools the
+   - **Default `curated`.** `terminal` plus the inspect, read, build and mutate tools the
      upstream `actionType` allow-list already recognises; high-risk commands are refused.
-   - **Opt-in `any`.** Any active tool, including MCP and custom tools, through a generic
-     receipt normalizer.
+     Wider coverage than `terminal` alone, under the same risk rules, so it should clear the
+     bar with more savings.
+   - **`reference`.** A bank may name only `terminal`, exactly as the reference's v8/v10
+     `actionType` and the port require. Used to reproduce the reference exactly.
+   - **`any`.** Any active tool, including MCP and custom tools, through a generic receipt
+     normalizer.
 
-   Wider scopes are extensions, not fidelity: a bank grants no new capability (the model could
-   already call the tool), but an admitted successor runs *without* a fresh reasoning step, so
-   a guard that holds on a stale receipt can auto-execute an irreversible action. `terminal`
-   and `curated` bound that risk; `any` needs per-tool risk classification.
+   A bank grants no new capability (the model could already call the tool), but an admitted
+   successor runs *without* a fresh reasoning step, so a guard that holds on a stale receipt can
+   auto-execute an irreversible action. `curated` and `reference` bound that risk; `any` needs
+   per-tool risk classification. The harness measures `curated` against `reference`; if it does
+   not clear the bar, `reference` becomes the default.
 2. **npm name: `@giljae/pi-harnessmm`.** The bare `pi-harnessmm` name stays available for
    upstream. The repo and extension name stay `pi-harnessmm`.
 3. **Selector default** (delegated, recorded). Decision-model classifier with a session-model

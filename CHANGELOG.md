@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.1] - 2026-12-08
+
+- Refuse policy versions 1–5 with a clear error instead of crashing in admission. They author a bank shape without node guards, which this port does not execute.
+
 ## [0.4.0] - 2026-12-08
 
 - v10 `chisel_plan` structured authoring: a bank in the terminal arguments is parsed as a bank and removed before the command runs.

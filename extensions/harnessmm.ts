@@ -47,7 +47,13 @@ function loadPolicy(): Policy {
   const raw = process.env.HARNESSMM_POLICY;
   const base = { version: 6, enabled: true, maximum_candidates: 16, maximum_fast_steps: 8, maximum_public_bytes: 65536 };
   const merged = raw ? { ...base, ...(JSON.parse(raw) as Partial<Policy>) } : base;
-  return validateCotJev(merged);
+  const policy = validateCotJev(merged);
+  // Versions 1-5 author a bank shape without node guards; this port does not
+  // execute it, so refuse clearly instead of crashing in admission.
+  if (policy.version < 6) {
+    throw new Error(`Unsupported policy version ${policy.version}: this extension implements policy versions 6-11.`);
+  }
+  return policy;
 }
 
 /** Frozen TRAIN priors for the priors-based admission (policy versions 8 and 10). */

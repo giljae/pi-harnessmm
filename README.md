@@ -82,7 +82,7 @@ default starting point.
 | Bank removal from the slow context | `compactSession` + projection | `context` hook | adapter-equivalent |
 | Selector execution | same-model one-token logprobs | decision-model probabilities, then single-token shape check | **deviation** |
 | v10 `chisel_plan` authoring | structured author stream | parsed | reproduced |
-| Cross-turn retention (v5) | `PersistentBank` | bank lasts the root call | **gap, planned** |
+| Cross-turn retention (v5) | `PersistentBank` | not supported (version 5 is refused) | **out of scope** |
 | Successor tool scope | v8/v10 `terminal` only | `terminal` only (wider opt-in) | opt-in extension |
 
 The recorded deviations are the selector and, in the other direction, the two port gaps
@@ -111,11 +111,8 @@ Implemented in this version:
 - A probability-based selector through pi decision models, with a session-model fallback.
 - v10 `chisel_plan` structured authoring.
 
-Planned, **not yet implemented** (each is a separate phase; see the design doc):
-
-- Retain a bank across turns (upstream v5 persistence).
-
-Until those land, the behavior is the same as the upstream port.
+Policy versions 1–5 are refused: they author a bank shape without node guards, which this port
+does not execute.
 
 ## Install
 
@@ -152,7 +149,8 @@ Policy versions and admission:
 
 | Versions | Admission | Notes |
 | --- | --- | --- |
-| 1–5, 7 | net saving must beat a 1024-token threshold | selector cost charged as `max(selector_upper_tokens, bytes(state))` |
+| 1–5 | not supported | the extension refuses them; they author a bank shape without node guards |
+| 7 | net saving must beat a 1024-token threshold | selector cost charged as `max(selector_upper_tokens, bytes(state))` |
 | 6 (default) | same, plus a single eligible candidate commits deterministically | no selector request |
 | 8, 10 | priors-based; a frozen TRAIN category median must exist | fails closed without `HARNESSMM_TRAIN_PRIORS` |
 

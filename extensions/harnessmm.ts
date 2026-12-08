@@ -82,6 +82,9 @@ export default function harnessmm(pi: ExtensionAPI) {
   // The prompt text names the tools statically: at registration time our
   // `terminal` tool is not active yet, so `pi.getActiveTools()` would omit it.
   const promptToolNames = scope === "reference" ? "terminal" : scope === "curated" ? CURATED_TOOL_NAMES.join(", ") : "any active tool";
+  // The authoring form differs by policy version: v10 puts the bank in the tool
+  // arguments, earlier versions in a visible text block.
+  const bankForm = policy.version >= 10 ? "the `chisel_plan` argument" : "a `<CHISEL_PLAN>` block in your message";
   const scopeContracts = (): ToolContract[] => {
     if (scope === "reference") return [tool];
     return allowedTools().map(name => (name === "terminal" ? tool : { name, parameters: { type: "object" } }));
@@ -165,7 +168,7 @@ export default function harnessmm(pi: ExtensionAPI) {
     ].join(" "),
     promptSnippet: "Run a shell command, optionally with a pre-authored bank of follow-up commands",
     promptGuidelines: [
-      "Use terminal for shell work; when several dependent commands are already fully determined, author the bank in <CHISEL_PLAN> before the root call so they run without another turn.",
+      `Use terminal for shell work; when several dependent commands are already fully determined, author the bank in ${bankForm} before the root call so they run without another turn.`,
       "Never place ${...}, {{...}} or $(...) placeholders in bank arguments: the bank is literal, so an unresolved argument must wait for a later turn.",
       "A bank candidate may not repeat the root command, and its tool must be one of: " + promptToolNames + ".",
     ],

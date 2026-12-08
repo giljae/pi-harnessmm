@@ -52,3 +52,11 @@ test("a v10 turn with no chisel_plan runs the root and substitutes nothing", asy
   assert.equal(ctx.executed.length, 0);
   assert.equal(result.details.substituted, 0);
 });
+
+test("the v10 prompt guideline names the chisel_plan argument", () => {
+  process.env.HARNESSMM_POLICY = JSON.stringify({ version: 10, enabled: true, maximum_candidates: 16, maximum_fast_steps: 8, maximum_public_bytes: 65536 });
+  const { api, tools } = createFakePi();
+  harnessmm(api);
+  const guidelines = (tools.get("terminal").promptGuidelines as string[]).join(" ");
+  assert.match(guidelines, /chisel_plan/);
+});

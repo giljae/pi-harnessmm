@@ -13,6 +13,7 @@ The harness drives the real `pi` binary, so it needs a configured provider and
 ```bash
 node scripts/measure.mjs --dry-run   # print the plan, spawn nothing
 node scripts/measure.mjs             # run every task under both scopes
+node scripts/measure.mjs --repeat 3  # three runs each; the summary reports the median
 ```
 
 For each task and each scope it runs `pi --mode json --print --no-session <prompt> -e <repo>`
@@ -28,14 +29,17 @@ measurement cannot be mistaken for a free one.
 `measure/tasks.json` is a fixed list:
 
 ```json
-{ "id": "inspect-chain", "prompt": "…", "workdir": ".", "success": "npm test >/dev/null 2>&1" }
+{ "id": "add-mul", "fixture": "math", "prompt": "…", "success": "node …" }
 ```
 
 - `prompt` — what the agent is asked to do.
-- `workdir` — where the agent runs, relative to the repo root.
-- `success` — a shell command run in the workdir after the agent finishes; exit 0 is success.
+- `fixture` — a directory under `measure/fixtures/` copied into a fresh temp dir for the run, so the repo is never touched. Omit it to run in `workdir`.
+- `workdir` — used only when there is no `fixture`; a directory relative to the repo root.
+- `success` — a shell command run in the working directory after the agent finishes; exit 0 is success.
 
-Keep the set small and fixed. Changing it changes the measurement.
+`--repeat N` runs each task and scope N times and the summary reports the median
+complete-task tokens and the success count, to blunt single-run variance. Keep the set
+small and fixed. Changing it changes the measurement.
 
 ## The decision rule
 

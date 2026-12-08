@@ -1,8 +1,20 @@
 [
   {
-    "id": "inspect-chain",
-    "prompt": "Print the first line of package.json, then run the project's test script. Report both results.",
-    "workdir": ".",
-    "success": "npm test >/dev/null 2>&1"
+    "id": "add-mul",
+    "fixture": "math",
+    "prompt": "Add an exported function `mul(a, b)` to src/math.js that returns the product of its two arguments. Keep the existing `add` and change nothing else.",
+    "success": "node --input-type=module -e \"import('./src/math.js').then(m => process.exit(typeof m.mul === 'function' && m.mul(2, 3) === 6 ? 0 : 1))\""
+  },
+  {
+    "id": "add-square",
+    "fixture": "math",
+    "prompt": "Add an exported function `square(n)` to src/math.js that returns n squared. Keep the existing `add` and change nothing else.",
+    "success": "node --input-type=module -e \"import('./src/math.js').then(m => process.exit(typeof m.square === 'function' && m.square(3) === 9 ? 0 : 1))\""
+  },
+  {
+    "id": "read-and-write",
+    "fixture": "math",
+    "prompt": "Read src/math.js and write the value that `add(2, 3)` returns into a file named result.txt at the project root. The file must contain only that number.",
+    "success": "test \"$(cat result.txt 2>/dev/null)\" = 5"
   }
 ]

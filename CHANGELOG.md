@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.0] - 2026-12-08
+
+- v10 `chisel_plan` structured authoring: a bank in the terminal arguments is parsed as a bank and removed before the command runs.
+
 ## [0.3.0] - 2026-12-08
 
 - Probability-based selector: a pi decision model's `choice` probabilities choose the next bank action; a session-model single-token check is the fallback.

@@ -81,7 +81,7 @@ default starting point.
 | Certificate schema | `certified-native-substitution/v1` | ported | reproduced |
 | Bank removal from the slow context | `compactSession` + projection | `context` hook | adapter-equivalent |
 | Selector execution | same-model one-token logprobs | decision-model probabilities, then single-token shape check | **deviation** |
-| v10 `chisel_plan` authoring | structured author stream | not yet parsed | **gap, planned** |
+| v10 `chisel_plan` authoring | structured author stream | parsed | reproduced |
 | Cross-turn retention (v5) | `PersistentBank` | bank lasts the root call | **gap, planned** |
 | Successor tool scope | v8/v10 `terminal` only | `terminal` only (wider opt-in) | opt-in extension |
 
@@ -109,11 +109,11 @@ Implemented in this version:
 
 - A configurable **successor** tool scope (`HARNESSMM_TOOL_SCOPE`, default `reference`).
 - A probability-based selector through pi decision models, with a session-model fallback.
+- v10 `chisel_plan` structured authoring.
 
 Planned, **not yet implemented** (each is a separate phase; see the design doc):
 
 - Retain a bank across turns (upstream v5 persistence).
-- Parse v10 `chisel_plan` authoring and meter tokens from the message stream.
 
 Until those land, the behavior is the same as the upstream port.
 
@@ -173,6 +173,9 @@ The selector chooses the next action. When a pi decision model is available it u
 single-token session-model check. The model is `HARNESSMM_SELECTOR_MODEL` (`provider/id`) or the
 first available decision model. pi's chat API does not expose same-model logprobs, so this is an
 approximation of the reference selector, recorded in the ledger.
+
+With policy version 10 or later the model authors the bank in the terminal arguments as
+`chisel_plan`; the extension moves it into the text bank and removes it before the command runs.
 
 ## Usage
 

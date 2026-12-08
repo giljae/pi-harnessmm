@@ -80,7 +80,7 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
 | 인증서 스키마 | `certified-native-substitution/v1` | 포팅 | 재현 |
 | 느린 컨텍스트에서 뱅크 제거 | `compactSession` + 프로젝션 | `context` 훅 | 어댑터 등가물 |
 | 셀렉터 실행 | 같은 모델 1-토큰 로그프롭 | decision 모델 확률, 그다음 1-토큰 형태 검사 | **편차** |
-| v10 `chisel_plan` 저작 | 구조화 저작 스트림 | 아직 파싱 안 함 | **구멍, 계획됨** |
+| v10 `chisel_plan` 저작 | 구조화 저작 스트림 | 파싱함 | 재현 |
 | 턴 넘김 유지(v5) | `PersistentBank` | 뱅크는 루트 호출까지만 | **구멍, 계획됨** |
 | 후속 도구 범위 | v8/v10 `terminal` 전용 | `terminal` 전용(확장 opt-in) | opt-in 확장 |
 
@@ -105,11 +105,11 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
 
 - 설정 가능한 **후속(successor)** 도구 범위 (`HARNESSMM_TOOL_SCOPE`, 기본 `reference`).
 - pi decision 모델을 통한 확률 기반 셀렉터, 세션 모델 폴백 포함.
+- v10 `chisel_plan` 구조화 저작.
 
 계획됨, **아직 구현되지 않음**(각각 별도 단계, 설계 문서 참고):
 
 - 턴을 넘겨 뱅크 유지(upstream v5 지속성).
-- v10 `chisel_plan` 저작 파싱 및 메시지 스트림에서 토큰 계량.
 
 이것들이 들어오기 전까지 동작은 upstream 포트와 같습니다.
 
@@ -167,6 +167,9 @@ export HARNESSMM_TRAIN_PRIORS=/path/to/priors.json
 0.5 이상일 때만 커밋), 없으면 세션 모델 1-토큰 검사로 폴백합니다. 모델은
 `HARNESSMM_SELECTOR_MODEL`(`provider/id`) 또는 사용 가능한 첫 decision 모델입니다. pi의 chat API는
 같은 모델 로그프롭을 노출하지 않으므로, 이는 원본 셀렉터의 근사이며 원장에 기록됩니다.
+
+정책 버전 10 이상에서는 모델이 뱅크를 terminal 인자 안 `chisel_plan`으로 저작합니다. 확장은 그걸
+text 뱅크로 옮기고 명령 실행 전에 제거합니다.
 
 ## 사용법
 

@@ -50,3 +50,7 @@ README quotes no measured saving.
 
 The harness never changes the default. It reports; a person reads the table and makes
 the change, with the `measure/results.json` for that run attached to the change.
+
+The first two runs are recorded in
+[measurements/2026-12-08-tool-scope.md](./measurements/2026-12-08-tool-scope.md): the
+sign is not stable across runs, so the default stays `reference`.

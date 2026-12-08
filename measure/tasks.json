@@ -16,5 +16,23 @@
     "fixture": "math",
     "prompt": "Read src/math.js and write the value that `add(2, 3)` returns into a file named result.txt at the project root. The file must contain only that number.",
     "success": "test \"$(cat result.txt 2>/dev/null)\" = 5"
+  },
+  {
+    "id": "read-only",
+    "fixture": "math",
+    "prompt": "Read src/math.js and write its exact contents to copy.txt in the project root. Do not modify src/math.js or any other file.",
+    "success": "test \"$(cat copy.txt 2>/dev/null)\" = \"export const add = (a, b) => a + b;\" && test \"$(cat src/math.js)\" = \"export const add = (a, b) => a + b;\""
+  },
+  {
+    "id": "add-two",
+    "fixture": "math",
+    "prompt": "Add two exported functions to src/math.js: `mul(a, b)` returning the product, and `sub(a, b)` returning the difference. Keep `add` working and change nothing else.",
+    "success": "node --input-type=module -e \"import('./src/math.js').then(m => process.exit(typeof m.mul === 'function' && typeof m.sub === 'function' && m.mul(2, 3) === 6 && m.sub(5, 2) === 3 && m.add(2, 3) === 5 ? 0 : 1))\""
+  },
+  {
+    "id": "fix-bug",
+    "fixture": "math-buggy",
+    "prompt": "src/math.js has a bug: `add(2, 3)` should return 5 but returns -1. Fix `add` so it returns the sum of its arguments.",
+    "success": "node --input-type=module -e \"import('./src/math.js').then(m => process.exit(m.add(2, 3) === 5 ? 0 : 1))\""
   }
 ]

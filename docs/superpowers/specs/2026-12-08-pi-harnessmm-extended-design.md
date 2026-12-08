@@ -237,6 +237,9 @@ fact-based, and easy to understand, and it must cover:
    bank, a session transcript showing a chain run and its certificate, and a configuration
    example. Each example must be runnable or copy-pasteable and explained in plain language.
 6. **Safety and attribution.** The safety rules, Apache-2.0, and the NOTICE.
+7. **Bilingual.** English is the default (`README.md`); a full Korean translation lives in
+   `README.ko.md`. Each links to the other at the top. Both carry the same sections and the same
+   facts; no claim appears in one language only.
 
 Fact-based rule: every number, claim, or comparison must be traceable to the test suite or the
 token-accounting harness. No unmeasured token-savings figures.

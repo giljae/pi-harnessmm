@@ -334,11 +334,12 @@ git commit -m "ci: run tests, typecheck and parity on push"
 
 **Files:**
 - Modify: `README.md` (currently the stub `# pi-harnessmm`)
+- Create: `README.ko.md`
 - Test: `tests/readme.test.ts`
 
 **Interfaces:**
 - Consumes: the manifest from Task 3, the fidelity matrix in the spec.
-- Produces: a README whose headings satisfy the spec's README requirements.
+- Produces: an English default README and a Korean translation whose headings satisfy the spec's README requirements.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -347,9 +348,10 @@ git commit -m "ci: run tests, typecheck and parity on push"
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const en = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const ko = readFileSync(new URL("../README.ko.md", import.meta.url), "utf8");
 
-test("the README documents the required sections", () => {
+test("the English README is the default and documents every required section", () => {
   for (const heading of [
     "## What it does",
     "## How it differs from the HarnessMM reference",
@@ -361,47 +363,75 @@ test("the README documents the required sections", () => {
     "## Safety",
     "## License and attribution",
   ]) {
-    assert.ok(readme.includes(heading), `README is missing "${heading}"`);
+    assert.ok(en.includes(heading), `README.md is missing "${heading}"`);
   }
+  assert.match(en, /README\.ko\.md/, "the default README links to the Korean translation");
 });
 
-test("the README does not claim unmeasured savings", () => {
-  assert.doesNotMatch(readme, /%\s*(fewer|less|saving)/i, "no unmeasured savings percentages");
+test("the Korean README carries the same sections", () => {
+  for (const heading of [
+    "## 무엇을 하는가",
+    "## HarnessMM 원본과의 차이",
+    "## 기존 pi 포트와의 차이",
+    "## 설치",
+    "## 설정",
+    "## 사용법",
+    "## 예시",
+    "## 안전",
+    "## 라이선스 및 귀속",
+  ]) {
+    assert.ok(ko.includes(heading), `README.ko.md is missing "${heading}"`);
+  }
+  assert.match(ko, /README\.md/, "the Korean README links back to the default");
+});
+
+test("neither README claims unmeasured savings", () => {
+  assert.doesNotMatch(en, /%\s*(fewer|less|saving)/i);
+  assert.doesNotMatch(ko, /%\s*(?:절감|감소)/);
 });
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
 
 Run: `node --test 'tests/readme.test.ts'`
-Expected: FAIL on the first missing heading.
+Expected: FAIL — `README.ko.md` does not exist.
 
-- [ ] **Step 3: Write `README.md`**
+- [ ] **Step 3: Write `README.md` (English, default) and `README.ko.md` (Korean)**
 
-Use exactly these headings; fill each with plain-language, fact-based content:
+Use exactly these headings. English first, then the identical content in Korean.
 
-- `# pi-harnessmm` — one-line summary and the `pi install @giljae/pi-harnessmm` command.
-- `## What it does` — guarded decision reuse and certified callback substitution in plain language, with the compile-then-test example, and the `<CHISEL_PLAN>` contract example.
-- `## How it differs from the HarnessMM reference` — reproduce the spec's fidelity matrix in user terms: reproduced, adapter-equivalent, recorded deviation, and the `reference` mode.
-- `## How it differs from the existing pi port` — state factually that this is the maintained, published fork of jlon's port; in Phase 0 the mechanism is the same and the additions are packaging, CI, the vendored parity check, a documented fidelity contract, and ongoing maintenance; list the planned additions with their status.
-- `## Install` — `pi install` and `pi -e`.
+English headings and content:
+
+- `# pi-harnessmm` — one-line summary, a `[한국어](./README.ko.md)` link, and the `pi install @giljae/pi-harnessmm` command.
+- `## What it does` — guarded decision reuse and certified callback substitution in plain language, with the compile-then-test example.
+- `## How it differs from the HarnessMM reference` — the spec's fidelity matrix in user terms: reproduced, adapter-equivalent, recorded deviation, and the `reference` mode.
+- `## How it differs from the existing pi port` — factually: the maintained, published fork of jlon's port; in Phase 0 the mechanism is the same and the additions are packaging, CI, the vendored parity check, a documented fidelity contract, and ongoing maintenance; list planned additions with status.
+- `## Install` — `pi install @giljae/pi-harnessmm` and `pi -e`.
 - `## Configuration` — `HARNESSMM_POLICY`, `HARNESSMM_TRAIN_PRIORS`, and (Phase 0) that `HARNESSMM_TOOL_SCOPE` is not yet implemented.
-- `## Usage` — plain language: the model authors the bank automatically, there is no special command, and control returns on exhaustion, an unreadable guard, a native error, or abstention.
+- `## Usage` — the model authors the bank automatically; there is no special command; control returns on exhaustion, an unreadable guard, a native error, or abstention; `/harnessmm` prints the ledger.
 - `## Examples` — at least three, each runnable or copy-pasteable and commented: a `<CHISEL_PLAN>` bank, a session transcript showing a chain run and its certificate, and a configuration example.
 - `## Safety` — permissions unchanged, env scrubbed, default timeout, separate streams, prompt section not prompt replacement.
 - `## License and attribution` — Apache-2.0, NOTICE, and the HarnessMM citation.
 
-State every deviation the spec records; never write "identical" where the spec says "deviation". Reference measured results only from the test suite or the token-accounting harness.
+Korean headings, kept in the same order and with the same content: `# pi-harnessmm` with an
+`[English](./README.md)` link, `## 무엇을 하는가`, `## HarnessMM 원본과의 차이`,
+`## 기존 pi 포트와의 차이`, `## 설치`, `## 설정`, `## 사용법`, `## 예시`, `## 안전`,
+`## 라이선스 및 귀속`.
+
+State every deviation the spec records; never write "identical" where the spec says
+"deviation". Reference measured results only from the test suite or the token-accounting
+harness. No claim may appear in one language only.
 
 - [ ] **Step 4: Run the tests**
 
 Run: `npm test`
-Expected: all tests pass, including both README tests.
+Expected: all tests pass, including the three README tests.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add README.md tests/readme.test.ts
-git commit -m "docs: write the fact-based README"
+git add README.md README.ko.md tests/readme.test.ts
+git commit -m "docs: write the bilingual fact-based README"
 ```
 
 ---

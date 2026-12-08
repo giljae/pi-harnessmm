@@ -107,7 +107,7 @@ Fidelity is the fork's proof-point, not a straitjacket. Two things are fixed and
 | **Authoring form v10** | `chisel_plan` in tool args | not parsed (port gap) | parsed | port gap restored |
 | **Cross-turn retention (v5)** | `PersistentBank` | bank lasts the root call | added, opt-in | port gap restored |
 | Streaming / metering | wraps the model stream | reads the final message | `message_end` usage | adapter-equivalent |
-| **Tool scope** | v8/10 terminal-only | terminal-only | terminal by default, wider opt-in | opt-in extension |
+| **Successor tool scope** | v8/10 terminal-only | terminal-only | terminal by default, wider opt-in | opt-in extension |
 | Trigger point | model stream boundary | inside the `terminal` tool | same as port by default | adapter-equivalent |
 
 The table marks what starts identical, what is an adapter equivalent, and what differs from
@@ -129,20 +129,17 @@ New / refactored host-adapter layer:
    The `terminal` tool keeps its exact shape. Structured tool results are serialized to JSON
    into `stdout` so `json_equals` still applies.
 
-2. **Trigger point.** For the default `terminal` scope the trigger is unchanged: orchestration
-   stays inside the `terminal` tool, exactly as the port has it. Scopes beyond `terminal` move
-   it into host hooks:
-   - `tool_call` (pre-execution): capture the bank for the turn; for v10, extract
-     `chisel_plan` from the tool arguments and strip it before the tool runs.
-   - `tool_result` (post-execution): if the completed call is a bank root, run the successor
-     loop through `ctx.executeTool`, certify each substitution, and append successor receipts
-     to the result the model sees. An `AsyncLocalStorage` flag prevents re-orchestrating
-     nested calls.
+2. **Trigger point, and the pi constraint.** On pi, only a tool's `execute()` receives an
+   `ExtensionToolContext` with `ctx.executeTool()`; every lifecycle hook receives the base
+   `ExtensionContext`, which cannot run tools. The orchestrator must therefore be the tool the
+   model calls as the root. This extension keeps `terminal` as that orchestrator: orchestration
+   stays inside the `terminal` tool, exactly as the port has it. Receipts are normalized so a
+   bank's **successors** may name other tools once the scope allows it; the root stays
+   `terminal`. Rooting at an arbitrary tool would require overriding pi's built-in tools, which
+   is deferred (it is invasive and adds no token saving over successors).
 
-   The contract's "exactly one bank, exactly one root" rule is enforced at the hook: if a
-   turn's assistant message contains more than one tool call, no bank is admitted and control
-   stays with the model. Keeping `terminal` is deliberate; it is the receipt shape the parity
-   suite pins, so it is not replaced.
+   The contract's "exactly one bank, exactly one root" rule still holds: the root is the single
+   `terminal` call the bank is bound to, and a turn with more than one tool call admits no bank.
 
 3. **Bank store.** Session-scoped storage (custom session entries plus an in-memory index)
    so an authored bank survives compaction and can be reused on a later turn until a slow
@@ -193,23 +190,22 @@ Each phase ends green: upstream parity tests plus new tests for that phase.
 
 ## Decisions
 
-1. **Tool scope is a policy knob, default `curated`.** The mechanism is the same across
-   scopes; only the allow-list and the receipt normalizer change. `HARNESSMM_TOOL_SCOPE`
-   selects:
-   - **Default `curated`.** `terminal` plus the inspect, read, build and mutate tools the
-     upstream `actionType` allow-list already recognises; high-risk commands are refused.
-     Wider coverage than `terminal` alone, under the same risk rules, so it should clear the
-     bar with more savings.
-   - **`reference`.** A bank may name only `terminal`, exactly as the reference's v8/v10
-     `actionType` and the port require. Used to reproduce the reference exactly.
-   - **`any`.** Any active tool, including MCP and custom tools, through a generic receipt
+1. **Successor tool scope is a policy knob, default `reference`.** The mechanism is the same
+   across scopes; only the allow-list and the receipt normalizer change. The root is always the
+   `terminal` orchestrator (see Architecture). `HARNESSMM_TOOL_SCOPE` selects which tools a
+   bank's successors may name:
+   - **Default `reference`.** A bank may name only `terminal`, exactly as the reference's v8/v10
+     `actionType` and the port require. Today's behavior is preserved.
+   - **`curated`.** Adds the inspect, read, build and mutate tools the upstream `actionType`
+     allow-list recognises, under its risk rules.
+   - **`any`.** Any active tool, including MCP and custom tools, through the generic receipt
      normalizer.
 
    A bank grants no new capability (the model could already call the tool), but an admitted
    successor runs *without* a fresh reasoning step, so a guard that holds on a stale receipt can
    auto-execute an irreversible action. `curated` and `reference` bound that risk; `any` needs
-   per-tool risk classification. The harness measures `curated` against `reference`; if it does
-   not clear the bar, `reference` becomes the default.
+   per-tool risk classification. The default stays `reference` until the token-accounting
+   harness (Phase 1b) shows `curated` clears the bar; then it flips to `curated`.
 2. **npm name: `@giljae/pi-harnessmm`.** The bare `pi-harnessmm` name stays available for
    upstream. The repo and extension name stay `pi-harnessmm`.
 3. **Selector default** (delegated, recorded). Decision-model classifier with a session-model

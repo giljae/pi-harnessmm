@@ -356,6 +356,8 @@ test("the README documents the required sections", () => {
     "## How it differs from the existing pi port",
     "## Install",
     "## Configuration",
+    "## Usage",
+    "## Examples",
     "## Safety",
     "## License and attribution",
   ]) {
@@ -383,6 +385,8 @@ Use exactly these headings; fill each with plain-language, fact-based content:
 - `## How it differs from the existing pi port` — state factually that this is the maintained, published fork of jlon's port; in Phase 0 the mechanism is the same and the additions are packaging, CI, the vendored parity check, a documented fidelity contract, and ongoing maintenance; list the planned additions with their status.
 - `## Install` — `pi install` and `pi -e`.
 - `## Configuration` — `HARNESSMM_POLICY`, `HARNESSMM_TRAIN_PRIORS`, and (Phase 0) that `HARNESSMM_TOOL_SCOPE` is not yet implemented.
+- `## Usage` — plain language: the model authors the bank automatically, there is no special command, and control returns on exhaustion, an unreadable guard, a native error, or abstention.
+- `## Examples` — at least three, each runnable or copy-pasteable and commented: a `<CHISEL_PLAN>` bank, a session transcript showing a chain run and its certificate, and a configuration example.
 - `## Safety` — permissions unchanged, env scrubbed, default timeout, separate streams, prompt section not prompt replacement.
 - `## License and attribution` — Apache-2.0, NOTICE, and the HarnessMM citation.
 

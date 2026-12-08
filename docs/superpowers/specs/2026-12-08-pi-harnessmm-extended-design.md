@@ -229,9 +229,14 @@ fact-based, and easy to understand, and it must cover:
 3. **How it differs from the existing pi port (`pi-harnessmm` by jlon).** What this fork adds:
    cross-turn bank retention, v10 `chisel_plan` authoring, the decision-model selector, and the
    configurable tool scope — plus packaging, CI, and ongoing maintenance.
-4. **Install, usage, configuration, safety, and attribution.** `pi install`, the authoring
-   contract example, environment variables (`HARNESSMM_POLICY`, `HARNESSMM_TRAIN_PRIORS`,
-   `HARNESSMM_TOOL_SCOPE`), the certificate ledger, the safety rules, and Apache-2.0 + NOTICE.
+4. **Install and configuration.** `pi install`, the environment variables (`HARNESSMM_POLICY`,
+   `HARNESSMM_TRAIN_PRIORS`, and later `HARNESSMM_TOOL_SCOPE`), and the certificate ledger.
+5. **Usage and worked examples.** How it works in practice: the model authors the bank
+   automatically, there is no special command, and control returns to the model on exhaustion, an
+   unreadable guard, a native error, or abstention. Include at least: a commented `<CHISEL_PLAN>`
+   bank, a session transcript showing a chain run and its certificate, and a configuration
+   example. Each example must be runnable or copy-pasteable and explained in plain language.
+6. **Safety and attribution.** The safety rules, Apache-2.0, and the NOTICE.
 
 Fact-based rule: every number, claim, or comparison must be traceable to the test suite or the
 token-accounting harness. No unmeasured token-savings figures.

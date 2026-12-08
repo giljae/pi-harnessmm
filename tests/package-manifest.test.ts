@@ -13,6 +13,7 @@ test("the manifest declares the pi package surface", () => {
 test("the tarball ships source and excludes tests", () => {
   assert.ok(pkg.files.includes("extensions"));
   assert.ok(pkg.files.includes("src"));
+  assert.ok(pkg.files.includes("README.ko.md"), "the default README links to README.ko.md");
   assert.ok(!pkg.files.includes("tests"));
   assert.ok(!pkg.files.includes("scripts"));
 });

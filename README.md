@@ -5,8 +5,10 @@ decided. A [pi](https://pi.dev) extension.
 
 [한국어](./README.ko.md)
 
+From a checkout:
+
 ```bash
-pi install @giljae/pi-harnessmm
+pi -e ./
 ```
 
 ## What it does
@@ -95,8 +97,8 @@ and its parity tests unchanged.
 
 What is different right now:
 
-- **Published and maintained.** It is packaged for `pi install` and the pi.dev gallery,
-  with CI, a changelog, and a namespace under the maintainer.
+- **Packaged and maintained.** It is packaged for publication to `pi install` and the
+  pi.dev gallery, with CI, a changelog, and a namespace under the maintainer.
 - **Self-contained parity.** The reference modules the differential check compares
   against are vendored under `tests/reference/`, so the check runs without the full
   upstream checkout.
@@ -115,14 +117,17 @@ Until those land, the behavior is the same as the upstream port.
 
 ## Install
 
-```bash
-pi install @giljae/pi-harnessmm
-```
-
-Or try it without adding it to settings, from a checkout:
+From this checkout:
 
 ```bash
 pi -e ./
+```
+
+Once the package is published to npm (name `@giljae/pi-harnessmm`), add it to your
+settings with:
+
+```bash
+pi install @giljae/pi-harnessmm
 ```
 
 The extension registers the `terminal` tool. It returns a native receipt

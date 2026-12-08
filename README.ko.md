@@ -5,8 +5,10 @@
 
 [English](./README.md)
 
+체크아웃에서:
+
 ```bash
-pi install @giljae/pi-harnessmm
+pi -e ./
 ```
 
 ## 무엇을 하는가
@@ -93,7 +95,7 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
 
 지금 다른 점:
 
-- **배포되고 유지됨.** `pi install`과 pi.dev 갤러리용으로 패키징되었고, CI·체인지로그·유지
+- **패키징되고 유지됨.** `pi install`과 pi.dev 갤러리로 공개될 수 있게 패키징되었고, CI·체인지로그·유지
   관리자 네임스페이스를 갖춥니다.
 - **자립형 parity.** 차분 검사가 비교하는 원본 모듈을 `tests/reference/`에 vendoring 했기
   때문에, 전체 upstream 체크아웃 없이도 검사가 돕니다.
@@ -110,14 +112,16 @@ HarnessMM 구현을 뜻합니다. 충실도는 이 포크의 증거 수단이고
 
 ## 설치
 
-```bash
-pi install @giljae/pi-harnessmm
-```
-
-설정에 추가하지 않고 체크아웃에서 바로 써보려면:
+이 체크아웃에서:
 
 ```bash
 pi -e ./
+```
+
+패키지가 npm에 공개되면(이름 `@giljae/pi-harnessmm`), 설정에 추가하려면:
+
+```bash
+pi install @giljae/pi-harnessmm
 ```
 
 이 확장은 `terminal` 도구를 등록합니다. `{return_code, stdout, stderr}` 형태의 네이티브

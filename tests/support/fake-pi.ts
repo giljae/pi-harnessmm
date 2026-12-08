@@ -52,6 +52,8 @@ export interface FakeContextOptions {
   reply?: string;
   /** Receipt a tool execution returns, keyed by tool name. Defaults to success. */
   receipts?: Record<string, { return_code: number; stdout: string; stderr: string | null }>;
+  /** Tool names whose execution fails with the given message. */
+  errors?: Record<string, string>;
 }
 
 export type FakeCtx = ExtensionContext & {
@@ -69,6 +71,10 @@ export function createFakeCtx(branch: unknown[], options: FakeContextOptions = {
     },
     executeTool: async (name: string, args: unknown) => {
       executed.push({ name, args });
+      const failure = options.errors?.[name];
+      if (failure !== undefined) {
+        return { result: { content: [{ type: "text", text: failure }] }, isError: true };
+      }
       const receipt = options.receipts?.[name] ?? { return_code: 0, stdout: "", stderr: null };
       return {
         result: { content: [{ type: "text", text: JSON.stringify(receipt) }] },

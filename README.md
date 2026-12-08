@@ -164,7 +164,8 @@ Policy versions and admission:
 
 The root call is always `terminal`: pi gives tool execution only to a tool, so the orchestrator
 must be the tool the model calls. `reference` is the default because `curated` has not been
-measured against the reference yet.
+measured against the reference yet. How that measurement is made and the decision rule are in
+[docs/MEASUREMENT.md](./docs/MEASUREMENT.md).
 
 The selector chooses the next action. When a pi decision model is available it uses that model's
 `choice` probabilities (committing only at or above a 0.5 confidence); otherwise it falls back to a

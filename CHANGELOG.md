@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.0] - 2026-12-08
+
+- Opt-in measurement harness (`scripts/measure.mjs`) for complete-task tokens and success under the `reference` and `curated` scopes, with the default decision rule in `docs/MEASUREMENT.md`.
+
 ## [0.4.1] - 2026-12-08
 
 - Refuse policy versions 1–5 with a clear error instead of crashing in admission. They author a bank shape without node guards, which this port does not execute.

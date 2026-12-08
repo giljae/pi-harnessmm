@@ -160,6 +160,8 @@ export HARNESSMM_TRAIN_PRIORS=/path/to/priors.json
 곧 모델이 호출하는 도구여야 합니다. `curated`가 아직 원본과 비교 측정되지 않아 기본값은
 `reference`입니다.
 
+측정 방법과 결정 규칙은 [docs/MEASUREMENT.md](./docs/MEASUREMENT.md)에 있습니다.
+
 셀렉터는 다음 동작을 고릅니다. pi decision 모델이 있으면 그 모델의 `choice` 확률을 사용하고(신뢰도
 0.5 이상일 때만 커밋), 없으면 세션 모델 1-토큰 검사로 폴백합니다. 모델은
 `HARNESSMM_SELECTOR_MODEL`(`provider/id`) 또는 사용 가능한 첫 decision 모델입니다. pi의 chat API는

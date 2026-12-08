@@ -169,7 +169,7 @@ must be the tool the model calls. `reference` is the default because `curated` h
 measured against the reference yet.
 
 The selector chooses the next action. When a pi decision model is available it uses that model's
-`choice` probabilities (committing only above a 0.5 confidence); otherwise it falls back to a
+`choice` probabilities (committing only at or above a 0.5 confidence); otherwise it falls back to a
 single-token session-model check. The model is `HARNESSMM_SELECTOR_MODEL` (`provider/id`) or the
 first available decision model. pi's chat API does not expose same-model logprobs, so this is an
 approximation of the reference selector, recorded in the ledger.

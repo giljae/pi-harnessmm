@@ -164,7 +164,7 @@ export HARNESSMM_TRAIN_PRIORS=/path/to/priors.json
 `reference`입니다.
 
 셀렉터는 다음 동작을 고릅니다. pi decision 모델이 있으면 그 모델의 `choice` 확률을 사용하고(신뢰도
-0.5 초과일 때만 커밋), 없으면 세션 모델 1-토큰 검사로 폴백합니다. 모델은
+0.5 이상일 때만 커밋), 없으면 세션 모델 1-토큰 검사로 폴백합니다. 모델은
 `HARNESSMM_SELECTOR_MODEL`(`provider/id`) 또는 사용 가능한 첫 decision 모델입니다. pi의 chat API는
 같은 모델 로그프롭을 노출하지 않으므로, 이는 원본 셀렉터의 근사이며 원장에 기록됩니다.
 
